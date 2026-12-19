@@ -1,0 +1,66 @@
+{
+ "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.1.0/schema.json",
+ "name": "9fb5941b085d43698f98",
+ "position": {
+  "x": 106,
+  "y": 6,
+  "width": 1220,
+  "height": 101,
+  "z": 20,
+  "tabOrder": 20
+ },
+ "visual": {
+  "visualType": "textbox",
+  "objects": {
+   "general": [
+    {
+     "properties": {
+      "paragraphs": [
+       {
+        "textRuns": [
+         {
+          "value": "Severe Weather Alert Tracker  /  Details",
+          "textStyle": {
+           "fontSize": "31pt",
+           "fontFamily": "Segoe UI",
+           "color": "#F0F6FA",
+           "fontWeight": "bold"
+          }
+         }
+        ]
+       },
+       {
+        "textRuns": [
+         {
+          "value": "US National Weather Service  /  Active at last refresh  /  Times in UTC",
+          "textStyle": {
+           "fontSize": "15pt",
+           "fontFamily": "Segoe UI",
+           "color": "#C2D1DC",
+           "fontWeight": "normal"
+          }
+         }
+        ]
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "visualContainerObjects": {
+   "background": [
+    {
+     "properties": {
+      "show": {
+       "expr": {
+        "Literal": {
+         "Value": "false"
+        }
+       }
+      }
+     }
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,187 @@
+{
+ "name": "Severe Weather Alert Tracker",
+ "compatibilityLevel": 1550,
+ "model": {
+  "culture": "en-US",
+  "defaultPowerBIDataSourceVersion": "powerBI_V3",
+  "sourceQueryCulture": "en-US",
+  "tables": [
+   {
+    "name": "Alerts",
+    "columns": [
+     {
+      "name": "ID",
+      "dataType": "string",
+      "sourceColumn": "ID",
+      "summarizeBy": "none",
+      "isHidden": true
+     },
+     {
+      "name": "Event",
+      "dataType": "string",
+      "sourceColumn": "Event",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "Severity",
+      "dataType": "string",
+      "sourceColumn": "Severity",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "Urgency",
+      "dataType": "string",
+      "sourceColumn": "Urgency",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "Area",
+      "dataType": "string",
+      "sourceColumn": "Area",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "Sent UTC",
+      "dataType": "dateTime",
+      "sourceColumn": "Sent UTC",
+      "summarizeBy": "none",
+      "formatString": "yyyy-MM-dd HH:mm"
+     },
+     {
+      "name": "Expires UTC",
+      "dataType": "dateTime",
+      "sourceColumn": "Expires UTC",
+      "summarizeBy": "none",
+      "formatString": "yyyy-MM-dd HH:mm"
+     },
+     {
+      "name": "Latitude",
+      "dataType": "double",
+      "sourceColumn": "Latitude",
+      "summarizeBy": "none",
+      "dataCategory": "Latitude"
+     },
+     {
+      "name": "Longitude",
+      "dataType": "double",
+      "sourceColumn": "Longitude",
+      "summarizeBy": "none",
+      "dataCategory": "Longitude"
+     },
+     {
+      "name": "Headline",
+      "dataType": "string",
+      "sourceColumn": "Headline",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "Issuer",
+      "dataType": "string",
+      "sourceColumn": "Issuer",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "Expiry window",
+      "dataType": "string",
+      "sourceColumn": "Expiry window",
+      "summarizeBy": "none",
+      "sortByColumn": "Expiry order"
+     },
+     {
+      "name": "Expiry order",
+      "dataType": "int64",
+      "sourceColumn": "Expiry order",
+      "summarizeBy": "none",
+      "isHidden": true
+     },
+     {
+      "name": "Map coverage",
+      "dataType": "string",
+      "sourceColumn": "Map coverage",
+      "summarizeBy": "none"
+     }
+    ],
+    "partitions": [
+     {
+      "name": "Alerts",
+      "mode": "import",
+      "source": {
+       "type": "m",
+       "expression": [
+        "let",
+        "    Base = \"https://api.weather.gov\",",
+        "    GetPage = (path as text, query as record) as record =>",
+        "        Json.Document(Web.Contents(Base, [RelativePath = path, Query = query, Headers = [Accept = \"application/geo+json\", #\"User-Agent\" = \"PowerBI-SevereWeatherAlertTracker/1.0\"]])),",
+        "    NextPage = (page as record) as nullable record =>",
+        "        let",
+        "            link = try page[pagination][next] otherwise null,",
+        "            parts = if link = null then null else Uri.Parts(link)",
+        "        in",
+        "            if parts = null then null",
+        "            else if Text.Lower(parts[Host]) <> \"api.weather.gov\" then error \"Unexpected NWS pagination host.\"",
+        "            else GetPage(Text.TrimStart(parts[Path], \"/\"), parts[Query]),",
+        "    Pages = List.Generate(() => GetPage(\"alerts/active\", [status = \"actual\"]), each _ <> null, each NextPage(_), each _[features]),",
+        "    UTC = (t as nullable text) as nullable datetime =>",
+        "        if t = null then null else DateTimeZone.RemoveZone(DateTimeZone.ToUtc(DateTimeZone.FromText(t))),",
+        "    Rows = List.Transform(List.Combine(Pages), (f) =>",
+        "        let",
+        "            p = f[properties],",
+        "            g = f[geometry]?,",
+        "            // First boundary vertex is an approximate pin. Zone-only alerts lack coordinates.",
+        "            vertex = if g = null then null else if g[type] = \"Polygon\" then try g[coordinates]{0}{0} otherwise null",
+        "                     else if g[type] = \"MultiPolygon\" then try g[coordinates]{0}{0}{0} otherwise null else null",
+        "        in",
+        "            {f[id], p[event], p[severity], p[urgency], p[areaDesc], UTC(p[sent]), UTC(p[expires]),",
+        "             if vertex = null then null else vertex{1}, if vertex = null then null else vertex{0},",
+        "             p[headline]?, p[senderName]?}),",
+        "    Alerts = #table(type table [ID = text, Event = text, Severity = text, Urgency = text, Area = text, #\"Sent UTC\" = nullable datetime,",
+        "        #\"Expires UTC\" = nullable datetime, Latitude = nullable number, Longitude = nullable number, Headline = nullable text, Issuer = nullable text], Rows),",
+        "    UniqueAlerts = Table.Distinct(Alerts, {\"ID\"}),",
+        "    SnapshotUTC = DateTimeZone.RemoveZone(DateTimeZone.FixedUtcNow()),",
+        "    WithExpiryOrder = Table.AddColumn(UniqueAlerts, \"Expiry order\", each",
+        "        if [Expires UTC] = null then 5",
+        "        else if [Expires UTC] <= SnapshotUTC then 0",
+        "        else if [Expires UTC] <= SnapshotUTC + #duration(0,3,0,0) then 1",
+        "        else if [Expires UTC] <= SnapshotUTC + #duration(0,6,0,0) then 2",
+        "        else if [Expires UTC] <= SnapshotUTC + #duration(1,0,0,0) then 3",
+        "        else 4, Int64.Type),",
+        "    WithExpiry = Table.AddColumn(WithExpiryOrder, \"Expiry window\", each",
+        "        {\"Elapsed\", \"Within 3h\", \"3–6h\", \"6–24h\", \"Over 24h\", \"Unknown\"}{[Expiry order]}, type text),",
+        "    WithCoverage = Table.AddColumn(WithExpiry, \"Map coverage\", each if [Latitude] = null or [Longitude] = null then \"No boundary pin\" else \"Boundary pin\", type text)",
+        "in",
+        "    WithCoverage"
+       ]
+      }
+     }
+    ],
+    "measures": [
+     {
+      "name": "Active alerts",
+      "expression": "COALESCE(DISTINCTCOUNT(Alerts[ID]), 0)",
+      "formatString": "#,0"
+     },
+     {
+      "name": "Severe or extreme",
+      "expression": "COALESCE(CALCULATE([Active alerts], KEEPFILTERS(Alerts[Severity] IN {\"Severe\", \"Extreme\"})), 0)",
+      "formatString": "#,0"
+     },
+     {
+      "name": "Immediate urgency",
+      "expression": "COALESCE(CALCULATE([Active alerts], KEEPFILTERS(Alerts[Urgency] = \"Immediate\")), 0)",
+      "formatString": "#,0"
+     },
+     {
+      "name": "Issuing offices",
+      "expression": "COALESCE(DISTINCTCOUNTNOBLANK(Alerts[Issuer]), 0)",
+      "formatString": "#,0"
+     },
+     {
+      "name": "Expires within 6h",
+      "expression": "VAR Clock = UTCNOW() RETURN COALESCE(CALCULATE([Active alerts], KEEPFILTERS(Alerts[Expires UTC] > Clock), KEEPFILTERS(Alerts[Expires UTC] <= Clock + 6/24)), 0)",
+      "formatString": "#,0"
+     }
+    ]
+   }
+  ]
+ }
+}

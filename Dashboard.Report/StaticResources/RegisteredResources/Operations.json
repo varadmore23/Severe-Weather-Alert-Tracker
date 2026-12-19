@@ -1,0 +1,36 @@
+{
+  "name": "Operations",
+  "dataColors": [
+    "#BCA9FF",
+    "#65A9EE",
+    "#F0C067",
+    "#B998F2",
+    "#78CEAA",
+    "#E393A4",
+    "#9CAFC3"
+  ],
+  "background": "#192E44",
+  "foreground": "#F0F6FA",
+  "tableAccent": "#BCA9FF",
+  "firstLevelElements": "#F0F6FA",
+  "secondLevelElements": "#C2D1DC",
+  "thirdLevelElements": "#8DA7BD",
+  "fourthLevelElements": "#466079",
+  "backgroundLight": "#223A50",
+  "backgroundNeutral": "#294155",
+  "secondaryBackground": "#172B3E",
+  "textClasses": {
+    "title": {
+      "fontSize": 20
+    },
+    "header": {
+      "fontSize": 17
+    },
+    "label": {
+      "fontSize": 15
+    },
+    "callout": {
+      "fontSize": 40
+    }
+  }
+}

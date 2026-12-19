@@ -1,0 +1,44 @@
+{
+ "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/report/2.0.0/schema.json",
+ "themeCollection": {
+  "baseTheme": {
+   "name": "CY21SU11",
+   "reportVersionAtImport": "5.27",
+   "type": "SharedResources"
+  },
+  "customTheme": {
+   "name": "Operations.json",
+   "reportVersionAtImport": "5.27",
+   "type": "RegisteredResources"
+  }
+ },
+ "resourcePackages": [
+  {
+   "name": "SharedResources",
+   "type": "SharedResources",
+   "items": [
+    {
+     "name": "CY21SU11",
+     "type": "BaseTheme",
+     "path": "BaseThemes/CY21SU11.json"
+    }
+   ]
+  },
+  {
+   "name": "RegisteredResources",
+   "type": "RegisteredResources",
+   "items": [
+    {
+     "name": "Identity.png",
+     "path": "Identity.png",
+     "type": "Image"
+    },
+    {
+     "name": "Operations.json",
+     "path": "Operations.json",
+     "type": "CustomTheme"
+    }
+   ]
+  }
+ ]
+}
